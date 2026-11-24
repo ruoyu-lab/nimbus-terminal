@@ -82,7 +82,7 @@ fn screenshots_for_readme() {
             .save_png(directory.join(name))
             .expect("存得下 PNG");
     };
-    const BUILD: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mnimbus-terminal\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m cargo test\r\n   \x1b[1;32mCompiling\x1b[0m nimbus-terminal v0.1.0\r\n    \x1b[1;32mFinished\x1b[0m `test` profile [unoptimized + debuginfo] target(s) in 4.21s\r\n     \x1b[1;32mRunning\x1b[0m unittests src/main.rs\r\n\r\nrunning 170 tests\r\ntest vt::tests::mouse_modes_switch_on_and_off_independently ... \x1b[32mok\x1b[0m\r\ntest tabs::tests::split_layouts_survive_a_restart ... \x1b[32mok\x1b[0m\r\ntest tabs::tests::folders_and_tabs_survive_a_restart ... \x1b[32mok\x1b[0m\r\n\r\ntest result: \x1b[32mok\x1b[0m. 170 passed; 0 failed\r\n\x1b[1;32m➜\x1b[0m \x1b[36mnimbus-terminal\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m ";
+    const BUILD: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mnimbus-terminal\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m cargo test\r\n   \x1b[1;32mCompiling\x1b[0m nimbus-terminal v0.1.0\r\n    \x1b[1;32mFinished\x1b[0m `test` profile [unoptimized + debuginfo] in 4.21s\r\n     \x1b[1;32mRunning\x1b[0m unittests src/main.rs\r\n\r\nrunning 170 tests\r\ntest vt::tests::mouse_modes_switch_on_and_off_independently ... \x1b[32mok\x1b[0m\r\ntest tabs::tests::split_layouts_survive_a_restart ... \x1b[32mok\x1b[0m\r\ntest tabs::tests::folders_and_tabs_survive_a_restart ... \x1b[32mok\x1b[0m\r\n\r\ntest result: \x1b[32mok\x1b[0m. 170 passed; 0 failed\r\n\x1b[1;32m➜\x1b[0m \x1b[36mnimbus-terminal\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m ";
     const LISTING: &str = "\x1b[1;32m➜\x1b[0m \x1b[36m~/项目\x1b[0m ls -la\r\ndrwxr-xr-x   9 licha  staff   288 Nov  6 22:30 \x1b[1;34m.\x1b[0m\r\ndrwxr-xr-x  14 licha  staff   448 Nov  6 22:30 \x1b[1;34mnimbus-terminal\x1b[0m\r\ndrwxr-xr-x   6 licha  staff   192 Nov  6 21:02 \x1b[1;34maureole-framework\x1b[0m\r\n-rw-r--r--   1 licha  staff  1179 Nov  6 22:12 Cargo.toml\r\n\x1b[1;32m➜\x1b[0m \x1b[36m~/项目\x1b[0m ";
     const LOG: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mnimbus-terminal\x1b[0m tail -f server.log\r\n\x1b[90m22:31:07\x1b[0m \x1b[32mINFO\x1b[0m  listening on 127.0.0.1:3000\r\n\x1b[90m22:31:12\x1b[0m \x1b[32mINFO\x1b[0m  GET /api/tabs 200 3ms\r\n\x1b[90m22:31:14\x1b[0m \x1b[33mWARN\x1b[0m  slow query 412ms\r\n\x1b[90m22:31:19\x1b[0m \x1b[32mINFO\x1b[0m  GET /api/panes 200 5ms\r\n";
     let project = directory.join("项目");
@@ -241,4 +241,94 @@ fn screenshots_for_files() {
         .screenshot()
         .save_png(PathBuf::from(&directory).join("files-edit.png"))
         .expect("存得下 PNG");
+}
+
+/// 官网的截图（服务器那一段）：`SITE_SHOTS=目录 cargo test screenshots_for_site -- --ignored`
+#[test]
+#[ignore = "出图用，不是检查"]
+fn screenshots_for_site() {
+    let Ok(directory) = std::env::var("SITE_SHOTS") else {
+        return;
+    };
+    let directory = PathBuf::from(directory);
+    std::fs::create_dir_all(&directory).expect("建得了目录");
+    const SERVER: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mdeploy@prod-hk\x1b[0m:\x1b[1;34m~\x1b[0m$ tail -n 5 /var/log/app.log\r\n\x1b[90m22:31:07\x1b[0m \x1b[32mINFO\x1b[0m  listening on 0.0.0.0:3000\r\n\x1b[90m22:31:12\x1b[0m \x1b[32mINFO\x1b[0m  GET /api/orders 200 3ms\r\n\x1b[90m22:31:14\x1b[0m \x1b[33mWARN\x1b[0m  slow query 412ms\r\n\x1b[90m22:31:19\x1b[0m \x1b[32mINFO\x1b[0m  GET /api/health 200 1ms\r\n\x1b[1;32m➜\x1b[0m \x1b[36mdeploy@prod-hk\x1b[0m:\x1b[1;34m~\x1b[0m$ ";
+    const BUILD: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mapi\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m cargo test\r\n   \x1b[1;32mCompiling\x1b[0m api v0.4.2\r\n    \x1b[1;32mFinished\x1b[0m `test` profile [unoptimized + debuginfo] in 4.21s\r\n     \x1b[1;32mRunning\x1b[0m unittests src/main.rs\r\n\r\nrunning 170 tests\r\ntest orders::tests::refund_balances ... \x1b[32mok\x1b[0m\r\ntest orders::tests::invoice_ids_unique ... \x1b[32mok\x1b[0m\r\ntest session::tests::token_expiry ... \x1b[32mok\x1b[0m\r\n\r\ntest result: \x1b[32mok\x1b[0m. 170 passed; 0 failed\r\n\x1b[1;32m➜\x1b[0m \x1b[36mapi\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m ";
+    const GIT: &str = "\x1b[1;32m➜\x1b[0m \x1b[36mapi\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m git log --oneline -5\r\n\x1b[33ma41c9e2\x1b[0m Reflow on resize\r\n\x1b[33m3be07d1\x1b[0m Dim text is grey now\r\n\x1b[33m9c1f5a8\x1b[0m Delete from the side panel\r\n\x1b[33m53f2d9d\x1b[0m Tidy the install page\r\n\x1b[33m0a77b3c\x1b[0m Release 0.2.3\r\n\x1b[1;32m➜\x1b[0m \x1b[36mapi\x1b[0m \x1b[1;34mgit:(\x1b[31mmain\x1b[34m)\x1b[0m ";
+    for dark in [false, true] {
+        let name = if dark { "dark" } else { "light" };
+        let (harness, workspace, _fake) = blank_with_traffic_lights(Store::none());
+        harness.set_scale_factor(1.5);
+        workspace.form.appearance.set(if dark {
+            ThemeChoice::Dark
+        } else {
+            ThemeChoice::Light
+        });
+        let project = directory.join("api");
+        std::fs::create_dir_all(&project).expect("建得了目录");
+        let folder = workspace.add_directory(&project).expect("是目录");
+        workspace.create_folder("web");
+        workspace.new_tab_in(folder);
+        workspace.new_tab_in(folder);
+        workspace.tabs.get_untracked()[0].session().feed_for_test(BUILD);
+        workspace.new_tab();
+        workspace.tabs.get_untracked()[0].session().feed_for_test(GIT);
+        workspace.tabs.get_untracked()[1].session().feed_for_test(BUILD);
+        workspace.select(2);
+        workspace.split(Axis::Columns);
+        workspace.tabs.get_untracked()[1].session().feed_for_test(GIT);
+        harness.advance(secs(1.0));
+        harness
+            .screenshot()
+            .save_png(directory.join(format!("hero-{name}.png")))
+            .expect("存得下 PNG");
+        let _ = std::fs::remove_dir_all(&project);
+    }
+    for dark in [false, true] {
+        let name = if dark { "dark" } else { "light" };
+        let (harness, workspace, _remote) = mounted_files();
+        harness.set_scale_factor(1.5);
+        // 容器列表是真的 `docker ps` 读来的：换成演示用的，不能把本机的容器名拍进去
+        *workspace.container_lister.borrow_mut() =
+            Arc::new(|| Ok(vec!["shop-web-1".into(), "shop-db-1".into()]));
+        workspace
+            .containers
+            .set(vec!["shop-web-1".into(), "shop-db-1".into()]);
+        workspace.form.appearance.set(if dark {
+            ThemeChoice::Dark
+        } else {
+            ThemeChoice::Light
+        });
+        workspace.tabs.get_untracked()[0]
+            .session()
+            .feed_for_test(SERVER);
+        settle(&harness, || {
+            files_of(&workspace).status == crate::files::Status::Ready
+        });
+        harness.advance(secs(1.0));
+        workspace
+            .containers
+            .set(vec!["shop-web-1".into(), "shop-db-1".into()]);
+        harness.frame();
+        harness
+            .screenshot()
+            .save_png(directory.join(format!("remote-files-{name}.png")))
+            .expect("存得下 PNG");
+        workspace.panel_tab.set(crate::target::PanelKind::Monitor);
+        let (mut busy, mut total) = (0u64, 0u64);
+        for step in 0..60u64 {
+            total += 200;
+            busy += (60.0 + 35.0 * (step as f64 * 0.35).sin()) as u64 * 2;
+            workspace.apply_reading(1, Ok(reading(busy, total)));
+        }
+        harness.advance(secs(1.0));
+        workspace
+            .containers
+            .set(vec!["shop-web-1".into(), "shop-db-1".into()]);
+        harness.frame();
+        harness
+            .screenshot()
+            .save_png(directory.join(format!("remote-monitor-{name}.png")))
+            .expect("存得下 PNG");
+    }
 }
