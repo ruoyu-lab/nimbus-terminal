@@ -51,6 +51,12 @@ impl Session {
             return;
         }
         if !self.mouse_reporting(event.modifiers) {
+            if event.button == Some(MouseButton::Left) {
+                // 选字由会话自己做（网格自带的选区不跟着内容走）
+                event.prevent_builtin(Builtin::TEXT_SELECT | Builtin::DRAG);
+                event.capture_pointer();
+                self.begin_selection(event.position, event.clicks, event.modifiers.has_shift());
+            }
             return;
         }
         let button = match event.button {
@@ -65,7 +71,7 @@ impl Session {
         // 这次按下归程序：不选字、不开始拖动；抓住指针，拖出窗口也照样收到移动和松开
         event.prevent_builtin(Builtin::TEXT_SELECT | Builtin::DRAG);
         event.capture_pointer();
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.pressed.set(Some(button));
         self.last_cell.set(Some(cell));
         self.report_mouse(Some(button), Action::Press, cell, event.modifiers);
@@ -75,12 +81,12 @@ impl Session {
         // 选中后自动复制：这次选字归终端自己（程序没抓着鼠标）时，松手就把选中的字放进剪贴板
         if self.form.copy_on_select.get_untracked()
             && self.pressed.get().is_none()
-            && !self.mouse_reporting(event.modifiers)
-            && let Some(text) = self.grid.selected_text()
-            && !text.is_empty()
+            && (self.selecting() || !self.mouse_reporting(event.modifiers))
+            && let Some(text) = self.selected_text()
         {
             aureole::clipboard::write_text(text);
         }
+        self.end_selection();
         // 按下时归了程序，松开就一定要报，不管这时候 Shift 按没按、模式变没变
         let Some(button) = self.pressed.take() else {
             return;
@@ -91,8 +97,17 @@ impl Session {
         self.report_mouse(Some(button), Action::Release, cell, event.modifiers);
     }
 
-    pub(super) fn pointer_move(&self, event: &PointerEvent) {
+    pub(super) fn pointer_move(self: &Rc<Self>, event: &PointerEvent) {
         self.pointer_over(self.cell_at(event.position));
+        if self.selecting() {
+            if event.buttons.contains(aureole::Buttons::LEFT) {
+                self.drag_selection(event.position);
+                self.autoscroll_selection();
+                return;
+            }
+            // 松开的那一下没收到
+            self.end_selection();
+        }
         if !self.mouse_reporting(event.modifiers) {
             return;
         }

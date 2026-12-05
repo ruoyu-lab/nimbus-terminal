@@ -172,6 +172,28 @@ impl Terminal {
         }
     }
 
+    /// 现在显示的那块屏里，绝对行 `absolute`（0 是最老的历史行）的编号。副屏没有历史，就是行号
+    pub fn view_line_id(&self, absolute: usize) -> u64 {
+        if self.on_alternate {
+            return absolute as u64;
+        }
+        let screen = &self.primary;
+        screen
+            .archived_total()
+            .saturating_sub(screen.history_len() as u64)
+            + absolute as u64
+    }
+
+    /// [`Self::view_line_id`] 给出的编号对应的行
+    pub fn view_line(&self, id: u64) -> Option<&[Cell]> {
+        if self.on_alternate {
+            let row = usize::try_from(id).ok()?;
+            self.screen().lines.get(row).map(Vec::as_slice)
+        } else {
+            self.line_by_id(id)
+        }
+    }
+
     /// 编号对应的「绝对行」（0 是最老的历史行，和查找、回看用的一样）
     pub fn absolute_line(&self, id: u64) -> Option<usize> {
         let screen = &self.primary;

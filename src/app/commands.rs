@@ -41,7 +41,7 @@ impl Session {
             }
             // 过了最新的一条：回到最新的输出，取消选中
             self.snap_to_bottom();
-            self.grid.set_selection(None);
+            self.clear_selection();
             return true;
         };
         self.jump_mark.set(Some(prompt));
@@ -59,20 +59,18 @@ impl Session {
             self.offset.set(history.saturating_sub(line.min(history)));
         }
         self.flush();
-        // 选中这条命令：从提示符那一行到输出的最后一行，超出看得见的部分截掉
-        let top = history.saturating_sub(self.offset.get());
+        // 选中这条命令：从提示符那一行到输出的最后一行，超出看得见的部分也选着
         let columns = self.grid.size()[0];
-        let last = self
-            .terminal
-            .borrow()
-            .absolute_line(end.saturating_sub(1).max(prompt))
-            .unwrap_or(line);
-        let first_row = line.saturating_sub(top).min(rows - 1);
-        let last_row = last.saturating_sub(top).min(rows - 1);
-        self.grid.set_selection(Some((
-            CharGridPosition::new(first_row, 0),
-            CharGridPosition::new(last_row, columns),
-        )));
+        self.select_span(
+            selection::Point {
+                line: prompt,
+                column: 0,
+            },
+            selection::Point {
+                line: end.saturating_sub(1).max(prompt),
+                column: columns,
+            },
+        );
         true
     }
 

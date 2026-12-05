@@ -169,6 +169,6 @@ impl Session {
             history.saturating_sub(top)
         };
         self.offset.set(offset);
-        self.grid.set_selection(None);
+        self.clear_selection();
     }
 }

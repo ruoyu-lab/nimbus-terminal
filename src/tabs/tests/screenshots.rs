@@ -270,13 +270,21 @@ fn screenshots_for_site() {
         workspace.create_folder("web");
         workspace.new_tab_in(folder);
         workspace.new_tab_in(folder);
-        workspace.tabs.get_untracked()[0].session().feed_for_test(BUILD);
+        workspace.tabs.get_untracked()[0]
+            .session()
+            .feed_for_test(BUILD);
         workspace.new_tab();
-        workspace.tabs.get_untracked()[0].session().feed_for_test(GIT);
-        workspace.tabs.get_untracked()[1].session().feed_for_test(BUILD);
+        workspace.tabs.get_untracked()[0]
+            .session()
+            .feed_for_test(GIT);
+        workspace.tabs.get_untracked()[1]
+            .session()
+            .feed_for_test(BUILD);
         workspace.select(2);
         workspace.split(Axis::Columns);
-        workspace.tabs.get_untracked()[1].session().feed_for_test(GIT);
+        workspace.tabs.get_untracked()[1]
+            .session()
+            .feed_for_test(GIT);
         harness.advance(secs(1.0));
         harness
             .screenshot()

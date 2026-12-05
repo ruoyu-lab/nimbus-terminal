@@ -10,9 +10,9 @@ impl Session {
         let target = (offset as isize).saturating_add(lines).clamp(0, history) as usize;
         if target != offset {
             self.offset.set(target);
-            // 选区记的是网格上的位置，内容换了它就指错地方了
-            self.grid.set_selection(None);
             self.flush();
+            // 正拖着选字：指针没动，指着的字换了
+            self.extend_drag();
         }
     }
 

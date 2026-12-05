@@ -103,6 +103,8 @@ pub struct Session {
     find: Find,
     /// 在命令之间跳到了哪一条（提示符的行编号）；打字、回到最新输出时清掉
     jump_mark: Cell<Option<u64>>,
+    /// 选区（按行编号记，翻历史、来新输出都跟着内容走）
+    held: selection::Held,
     /// 这是本机的终端（⌘点击文件路径才打得开：服务器上的路径在本机找不到）
     local: Cell<bool>,
     /// 本机的终端起的是哪个 shell 程序（标题、拖进来的路径按哪种 shell 的规矩引都看它）；别的终端是 `None`
@@ -203,6 +205,7 @@ impl Session {
             local: Cell::new(false),
             shell_program: RefCell::new(None),
             jump_mark: Cell::new(None),
+            held: Default::default(),
             images: aureole::detached(|| signal(Vec::new())),
             image_sources: RefCell::new(std::collections::HashMap::new()),
             context_link: RefCell::new(None),
@@ -461,6 +464,7 @@ impl Session {
                 matches: &matches,
                 current: self.find.current.get(),
             });
+        self.adopt_selection();
         view::paint(
             &mut self.terminal.borrow_mut(),
             &self.grid,
@@ -476,6 +480,7 @@ impl Session {
         drop(matches);
         self.refresh_images(offset);
         self.shown_offset.set(offset);
+        self.project_selection(offset);
     }
 
     /// 窗口变了：放得下几列几行就改成几列几行
@@ -505,6 +510,8 @@ impl Session {
         if (new_columns, new_rows) == (columns, rows) {
             return;
         }
+        // 改列数会重新折行，行编号跟着变
+        self.clear_selection();
         self.terminal.borrow_mut().resize(new_columns, new_rows);
         if let Some(pty) = self.pty.borrow().as_ref() {
             pty.resize(new_columns as u16, new_rows as u16);
@@ -515,7 +522,7 @@ impl Session {
 
     /// 清屏：连滚动历史一起清掉，再让 shell 重画提示符（Ctrl-L）
     pub fn clear_screen(&self) {
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.terminal.borrow_mut().feed(b"\x1b[H\x1b[2J\x1b[3J");
         self.output_version.set(self.output_version.get() + 1);
         self.offset.set(0);

@@ -46,6 +46,19 @@ impl Session {
     /// 网格有焦点时的按键。返回 `true` 表示终端收下了（不再往外传）
     pub(super) fn key(self: &Rc<Self>, event: &KeyEvent) -> bool {
         // 复制、全选不碰 pty：连接断了也能复制屏幕上的字（比如出错的原因）
+        // macOS 的 ⌘C、⌘A：网格自己的复制只认看得见的那几行
+        if cfg!(target_os = "macos") && event.modifiers == Modifiers::SUPER {
+            if is_letter(event, "c") {
+                event.prevent_builtin(Builtin::EDIT);
+                self.copy_selection();
+                return true;
+            }
+            if is_letter(event, "a") {
+                event.prevent_builtin(Builtin::EDIT);
+                self.select_all();
+                return true;
+            }
+        }
         if is_copy(event) {
             self.copy_selection();
             return true;
@@ -76,7 +89,7 @@ impl Session {
         // 而 Ctrl+C、Ctrl+A 是给 shell 的（不拦的话按 Ctrl+A 回行首，整屏也跟着被选中）
         event.prevent_builtin(Builtin::EDIT);
         // 打字、按方向键都是「继续用 shell 了」：选区作废，回看的话回到最新的输出
-        self.grid.set_selection(None);
+        self.clear_selection();
         // 命令提示符发不出「命令开始」的标记：在提示符上按回车时替它记下
         if matches!(event.key, Key::Named(NamedKey::Enter))
             && event.modifiers.is_empty()
@@ -131,7 +144,7 @@ impl Session {
             .chars()
             .map(|ch| if matches!(ch, '\n' | '\r') { ' ' } else { ch })
             .collect();
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.write(&keys::paste_bytes(&single, bracketed));
         self.snap_to_bottom();
     }
@@ -142,7 +155,7 @@ impl Session {
         let Some(word) = crate::files::shell_word(path) else {
             return false;
         };
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.write(format!("{word} ").as_bytes());
         self.snap_to_bottom();
         true
@@ -192,7 +205,7 @@ impl Session {
         if words.is_empty() {
             return false;
         }
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.write(format!("{} ", words.join(" ")).as_bytes());
         self.snap_to_bottom();
         true
@@ -200,7 +213,7 @@ impl Session {
 
     /// 输入法提交的文字
     pub(super) fn commit_text(&self, text: &str) {
-        self.grid.set_selection(None);
+        self.clear_selection();
         self.write(text.as_bytes());
         self.snap_to_bottom();
     }

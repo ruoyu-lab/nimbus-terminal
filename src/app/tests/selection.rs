@@ -170,3 +170,98 @@ fn shift_insert_pastes_and_only_ctrl_shift_a_selects_the_screen() {
     );
     assert_eq!(recorder.take(), "");
 }
+
+/// 选中以后翻历史、来新输出：选区跟着内容走，翻出屏幕再翻回来还在
+#[test]
+fn selection_follows_the_text_through_scrolling_and_output() {
+    let (harness, _recorder, grid, cell, session) = mounted_with("", Settings::default());
+    session.feed_for_test(&lines(100));
+    harness.frame();
+    let (from, to) = (center(grid, cell, 3, 0), center(grid, cell, 4, 6));
+    harness.drag([from.0 - cell.0 * 0.4, from.1], [to.0 + cell.0 * 0.4, to.1]);
+    let selected = session.selected_text().expect("拖选了两行");
+    assert_eq!(selected.lines().count(), 2, "{selected:?}");
+    session.scroll_back(2);
+    harness.frame();
+    assert_eq!(
+        session.selected_text().as_ref(),
+        Some(&selected),
+        "翻了两行"
+    );
+    assert_eq!(
+        session.grid.selection().expect("看得见").0.row,
+        5,
+        "高亮跟着往下挪"
+    );
+    session.scroll_back(60);
+    harness.frame();
+    assert_eq!(session.grid.selection(), None, "翻出了屏幕");
+    assert_eq!(
+        session.selected_text().as_ref(),
+        Some(&selected),
+        "照样能复制"
+    );
+    session.scroll_back(-60);
+    session.feed_for_test(&lines(5));
+    harness.frame();
+    assert_eq!(
+        session.selected_text().as_ref(),
+        Some(&selected),
+        "来了新输出"
+    );
+}
+
+/// 按着左键滚滚轮：选区一直连到按下的地方，能选超过一屏的内容
+#[test]
+fn wheel_during_a_drag_selects_more_than_a_screen() {
+    let (harness, _recorder, grid, cell, session) = mounted_with("", Settings::default());
+    session.feed_for_test(&lines(100));
+    harness.frame();
+    let end = center(grid, cell, 20, 8);
+    let start = center(grid, cell, 0, 0);
+    harness.mouse_move(end.0, end.1);
+    harness.mouse_down(end.0, end.1, MouseButton::Left);
+    harness.mouse_move(start.0 - cell.0 * 0.4, start.1);
+    for _ in 0..20 {
+        harness.wheel(start.0 - cell.0 * 0.4, start.1, 0.0, -1.0);
+    }
+    harness.mouse_up(MouseButton::Left);
+    let selected = session.selected_text().expect("选中了");
+    assert!(session.offset_for_test() >= 20, "翻上去了");
+    assert!(selected.lines().count() > 30, "{selected:?}");
+    aureole::clipboard::write_text("旧的");
+    session.copy_selection();
+    assert_eq!(aureole::clipboard::read_text(), Some(selected));
+}
+
+/// 拖出网格上边停着不动：自己往历史里翻
+#[test]
+fn dragging_above_the_grid_scrolls_by_itself() {
+    let (harness, _recorder, grid, cell, session) = mounted_with("", Settings::default());
+    session.feed_for_test(&lines(100));
+    harness.frame();
+    let from = center(grid, cell, 10, 5);
+    harness.mouse_move(from.0, from.1);
+    harness.mouse_down(from.0, from.1, MouseButton::Left);
+    harness.mouse_move(from.0, grid.y - 4.0);
+    for _ in 0..10 {
+        harness.advance(ms(60));
+    }
+    let offset = session.offset_for_test();
+    assert!(offset >= 5, "{offset}");
+    harness.mouse_up(MouseButton::Left);
+    harness.advance(ms(300));
+    assert_eq!(session.offset_for_test(), offset, "松开就停");
+    assert!(session.selected_text().expect("选中了").lines().count() > 15);
+}
+
+/// 双击选一个词，三击选整行
+#[test]
+fn double_click_selects_a_word() {
+    let (harness, _recorder, grid, cell, session) = mounted_with("", Settings::default());
+    session.feed_for_test("hello world");
+    harness.frame();
+    let (x, y) = center(grid, cell, 0, 8);
+    harness.double_click(x, y);
+    assert_eq!(session.selected_text().as_deref(), Some("world"));
+}
